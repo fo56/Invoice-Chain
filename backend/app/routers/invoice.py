@@ -2,7 +2,7 @@ import os
 import logging
 import math
 from uuid import uuid4
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import func
@@ -13,10 +13,9 @@ from pydantic import BaseModel
 from ..database import get_db
 from .. import models
 from ..models import Invoice, FraudFlag, User, UserRole
-from ..services.ocr import process_invoice_file
+from ..services.ai_client import process_invoice_file_ai, evaluate_invoice_anomaly_ai
 from ..services.hashing import generate_invoice_hash
 from ..services.duplicate import run_duplicate_detection
-from ..services.fraud_anomaly import InvoiceAnomalyService
 from ..services.minting import get_invoice_minting_service
 from ..services.malware_scan import scan_invoice_bytes
 from ..services.realtime import notification_hub
@@ -42,7 +41,6 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
 MAX_FILE_SIZE_MB = 10
-anomaly_service = InvoiceAnomalyService()
 minting_service = get_invoice_minting_service()
 
 
@@ -80,14 +78,26 @@ def _create_or_update_fraud_flag_from_anomaly(
     )
 
 
-def _run_pending_review_anomaly(db: Session, invoice: Invoice) -> dict | None:
+async def _run_pending_review_anomaly(db: Session, invoice: Invoice) -> dict | None:
     if invoice.status != "pending_review":
         return None
 
-    anomaly_result = anomaly_service.evaluate_invoice(db, invoice)
-    anomaly_payload = anomaly_result.to_dict()
+    cutoff = datetime.utcnow() - timedelta(days=180)
+    history = (
+        db.query(Invoice)
+        .filter(Invoice.seller_id == invoice.seller_id)
+        .filter(Invoice.id != invoice.id)
+        .filter(Invoice.created_at >= cutoff)
+        .order_by(Invoice.created_at.asc())
+        .all()
+    )
+    
+    history_dicts = [_invoice_to_dict(inv) for inv in history]
+    invoice_dict = _invoice_to_dict(invoice)
 
-    if anomaly_result.should_flag:
+    anomaly_payload = await evaluate_invoice_anomaly_ai(history_dicts, invoice_dict)
+
+    if anomaly_payload.get("should_flag"):
         invoice.status = "flagged"
         invoice.is_duplicate = False
         _create_or_update_fraud_flag_from_anomaly(db, invoice, anomaly_payload)
@@ -295,7 +305,7 @@ async def upload_invoice(
             f.write(file_bytes)
 
     # Run OCR
-    ocr_result = process_invoice_file(file_bytes, file.filename)
+    ocr_result = await process_invoice_file_ai(file_bytes, file.filename)
     if not ocr_result["success"]:
         raise HTTPException(
             status_code=422,
@@ -384,7 +394,7 @@ async def upload_invoice(
             )
         )
     else:
-        _run_pending_review_anomaly(db, invoice)
+        await _run_pending_review_anomaly(db, invoice)
 
     db.commit()
 

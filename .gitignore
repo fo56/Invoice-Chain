@@ -34,3 +34,8 @@ blockchain/cache/
 blockchain/ignition/deployments/
 blockchain/deployments/addresses.ts
 blockchain/deployments/baseSepolia.json
+
+# Documentation
+analysis.md
+# Private local environment file
+private.md

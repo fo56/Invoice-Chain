@@ -15,11 +15,11 @@ from ..schemas.profile import (
     UserProfileUpdate,
 )
 from ..schemas.auth import UserOut
-from ..services.risk_scoring.risk_service import RiskScoringEngine
+from ..services.ai_client import calculate_risk_score_ai
 
 router = APIRouter()
 WALLET_REGEX = re.compile(r"^0x[a-fA-F0-9]{40}$")
-risk_engine = RiskScoringEngine()
+
 
 REQUIRED_RISK_FIELDS = [
     "payment_history_score",
@@ -157,7 +157,7 @@ def risk_onboarding_status(
 
 
 @router.put("/risk-onboarding", response_model=SellerRiskOnboardingResponse)
-def upsert_risk_onboarding(
+async def upsert_risk_onboarding(
     payload: SellerRiskOnboardingPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -183,7 +183,8 @@ def upsert_risk_onboarding(
     db.commit()
     db.refresh(record)
 
-    score = risk_engine.calculate_score(db=db, seller_id=current_user.id)
+    seller_dict = {c.name: getattr(record, c.name) for c in record.__table__.columns} if record else {}
+    score = await calculate_risk_score_ai(seller_id=current_user.id, seller=seller_dict)
 
     return {
         "message": "Risk profile saved",

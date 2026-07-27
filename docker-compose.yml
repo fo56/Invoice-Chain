@@ -16,7 +16,7 @@ services:
 
   # Caching & Messaging Service 
   redis:
-    image: redis:7-alpine
+    image: redis:latest
     container_name: invoice_redis
     restart: always
     ports:
@@ -34,5 +34,15 @@ services:
     command: server /data --console-address ":9001"
     volumes:
       - ./minio_data:/data
+  
+  # AI Microservice
+  ai:
+    build:
+      context: ./ai
+    container_name: invoice_ai
+    ports:
+      - "8001:8001"
+    restart: always
+
 volumes:
   postgres_data:

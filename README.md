@@ -46,7 +46,7 @@ The traditional invoice factoring process involves a financial intermediary (a '
   This entire process can take 7-21 days, defeating the purpose of 'fast liquidity'.
 
 <p align="center">
-  <img src="frontend\invoice-factoring\invoice_factoring_today.png" width="80%" />
+  <img src="frontend/public/images/invoice_factoring_today.png" width="80%" />
 </p>
 
 ## How InvoiceChain does it
@@ -80,23 +80,29 @@ The traditional invoice factoring process involves a financial intermediary (a '
   - Fractional shares: an invoice can be split into shares - retail accessible.
 
 <p align="center">
-  <img src="frontend\invoice-factoring\InvoiceChain.png" width="80%" />
+  <img src="frontend/public/images/InvoiceChain.png" width="80%" />
 </p>
 
 ## Folder Structure
 
 ```bash
 Invoice-Chain/
-├── backend/                    # FastAPI backend (Python)
+├── ai/                        # AI & ML Microservice (FastAPI)
+│   ├── data/                  # Datasets for ML training
+│   ├── ml/                    # Serialized ML models (.joblib)
+│   ├── scripts/               # Data processing & training scripts
+│   ├── services/              # Core ML logic (OCR, Risk, Anomaly)
+│   ├── main.py                # Microservice entrypoint
+│   └── Dockerfile             # Container configuration
+│
+├── backend/                   # Core FastAPI API (Python)
 │   ├── app/                   # Core application code
 │   │   ├── api/               # API config & routing setup
 │   │   ├── auth/              # JWT authentication & security
-│   │   ├── ml/                # ML models (fraud detection, risk scoring)
 │   │   ├── routers/           # API endpoints (invoice, KYC, wallet)
 │   │   ├── schemas/           # Pydantic schemas (data validation)
-│   │   └── services/          # Business logic (blockchain, OCR, scoring)
-│   ├── data/                  # CSV datasets for ML training
-│   ├── scripts/               # DB seeding & ML training scripts
+│   │   └── services/          # Business logic & ai_client
+│   ├── scripts/               # DB seeding scripts
 │   └── tests/                 # Backend tests
 │
 ├── blockchain/                # Smart Contracts (Hardhat + Solidity)
@@ -155,10 +161,9 @@ Install the following before setup:
 
 - **Node.js** 22+ and npm
 - **Python** 3.11+ (3.13 is also supported for most packages)
-- **Docker Desktop** (for Redis/MinIO)
-- **PostgreSQL** 15+ (cloud DB - Neon recommended; see `backend/.env.example` for the sample `DATABASE_URL`)
+- **Docker Desktop** (for Redis/MinIO, Postgres, and AI)
+- **PostgreSQL** 15+ (This is automatically provided by Docker, so no manual install is required!)
 - **MetaMask** (for wallet-based features)
-- **Tesseract**
 
 ---
 
@@ -167,7 +172,6 @@ Install the following before setup:
 ### Front-End Setup
 
 ```bash
-npm install
 cd frontend && npm install
 cd ..
 ```
@@ -202,7 +206,7 @@ cd ..
 Copy the example files, then update the values for your environment:
 
 - `backend/.env.example` -> `backend/.env`
-- `blockchain/deployments/.env.example` -> `blockchain/deployments/.env`
+- `blockchain/deployments/.env.example` -> `blockchain/.env`
 
 #### 1. Backend Environment Variables (`backend/.env`)
 
@@ -216,13 +220,12 @@ Copy the example files, then update the values for your environment:
      python -c "from eth_account import Account; a = Account.create(); print(f'Address: {a.address}'); print(f'Private Key: {a.key.hex()}')"
      ```
    - **`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`**: S3 or local MinIO credentials for file uploads.
-   - **`TESSERACT_CMD` / `TESSDATA_PREFIX`**: Set the paths pointing to your local Tesseract OCR executable and its language data folder.
    - **`SMTP_USERNAME` / `SMTP_PASSWORD`**: Your email configuration (e.g., Gmail with App Passwords) for sending verification emails.
 
-#### 2. Blockchain Environment Variables (`blockchain/deployments/.env`)
+#### 2. Blockchain Environment Variables (`blockchain/.env`)
 
-1. Copy the example file: `cp blockchain/deployments/.env.example blockchain/deployments/.env`
-2. Open `blockchain/deployments/.env` and configure accordingly:
+1. Copy the example file: `cp blockchain/deployments/.env.example blockchain/.env`
+2. Open `blockchain/.env` and configure accordingly:
    - **Contract Addresses**: Use the addresses printed in the console after completing the Hardhat deployment script.
    - **`MINTER_PRIVATE_KEY` / `DEPLOYER_PRIVATE_KEY`**: Matching the private keys you configured for the backend for permissions execution.
    - **`FEE_RECIPIENT_ADDRESS` / `MULTISIG_ADDRESS`**: A valid wallet address matching your network configuration that will receive marketplace fees.
@@ -231,27 +234,26 @@ Copy the example files, then update the values for your environment:
 
 ## Running the Application
 
-### 1. Start Infrastructure (Redis + MinIO)
+### 1. Start Infrastructure (PostgreSQL + Redis + MinIO + AI)
 
 From repository root:
 
 ```bash
-docker compose up -d redis minio
+docker-compose up -d --build
 ```
 
 This starts:
 
+- PostgreSQL on `localhost:5432`
 - Redis on `localhost:6379`
 - MinIO API on `localhost:9000`
 - MinIO Console on `localhost:9001`
+- AI Microservice on `localhost:8001`
 
 Default MinIO credentials (from compose):
 
 - User: `invoicechain`
 - Password: `invoicechain123`
-
-**PostgreSQL:**
-We used a cloud Postgres URL via `DATABASE_URL` (Neon).
 
 ### 2. Blockchain Setup
 
@@ -353,10 +355,10 @@ npm run dev
 #### Platform Statistics and Analytics
 
 <p align="center">
-  <img src="frontend\ui-previews\platform_statistics.png" width="80%" />
+  <img src="frontend/ui-previews/platform_statistics.png" width="80%" />
 </p>
 <p align="center">
-  <img src="frontend\ui-previews\risk_analytics.png" width="80%" />
+  <img src="frontend/ui-previews/risk_analytics.png" width="80%" />
 </p>
 
 ## Demo Video

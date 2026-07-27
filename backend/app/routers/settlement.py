@@ -10,15 +10,15 @@ from ..models import Invoice, User, EscrowRecord, SettlementRecord, models
 from ..auth.dependencies import get_current_user, require_seller, require_admin
 from ..services.escrow_service import get_escrow_service
 from ..services.blockchain import get_blockchain_service
-# Import your existing risk scoring engine
-from ..services.risk_scoring.risk_service import RiskScoringEngine
+# Import AI microservice client
+from ..services.ai_client import calculate_risk_score_ai
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/settlements", tags=["settlements"])
 
 escrow_service = get_escrow_service()
 blockchain_service = get_blockchain_service()
-risk_engine = RiskScoringEngine()  # Use your XGBoost model
+
 
 
 # Schemas
@@ -121,7 +121,9 @@ async def confirm_payment(
 
         # Update seller risk score after settlement (on-time payment)
         logger.info(f"Recomputing risk score for seller {invoice.seller_id} after settlement")
-        risk_result = risk_engine.calculate_score(db=db, seller_id=invoice.seller_id)
+        seller_record = db.query(models.CreditHistory).filter(models.CreditHistory.seller_id == invoice.seller_id).first()
+        seller_dict = {c.name: getattr(seller_record, c.name) for c in seller_record.__table__.columns} if seller_record else {}
+        risk_result = await calculate_risk_score_ai(seller_id=invoice.seller_id, seller=seller_dict)
         risk_score = risk_result.get("composite_score", 50)
 
         db.commit()
@@ -167,7 +169,9 @@ async def get_settlement_status(
     # Get seller's current risk score
     risk_score = None
     if invoice.seller_id:
-        risk_result = risk_engine.calculate_score(db=db, seller_id=invoice.seller_id)
+        seller_record = db.query(models.CreditHistory).filter(models.CreditHistory.seller_id == invoice.seller_id).first()
+        seller_dict = {c.name: getattr(seller_record, c.name) for c in seller_record.__table__.columns} if seller_record else {}
+        risk_result = await calculate_risk_score_ai(seller_id=invoice.seller_id, seller=seller_dict)
         risk_score = risk_result.get("composite_score")
 
     return SettlementStatus(
@@ -197,7 +201,9 @@ async def get_seller_risk_after_settlement(
     Demonstrates XGBoost model integration
     """
     # Recalculate risk score
-    risk_result = risk_engine.calculate_score(db=db, seller_id=seller_id)
+    seller_record = db.query(models.CreditHistory).filter(models.CreditHistory.seller_id == seller_id).first()
+    seller_dict = {c.name: getattr(seller_record, c.name) for c in seller_record.__table__.columns} if seller_record else {}
+    risk_result = await calculate_risk_score_ai(seller_id=seller_id, seller=seller_dict)
 
     return {
         "seller_id": seller_id,
