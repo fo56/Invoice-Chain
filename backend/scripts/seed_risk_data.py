@@ -6,7 +6,7 @@ from app.models import CreditHistory
 
 def seed_from_csv():
     db = SessionLocal()
-    df = pd.read_csv("data/Loan_approval_data_2025.csv")
+    df = pd.read_csv("../ai/data/Loan_approval_data_2025.csv")
 
     for _, row in df.head(1000).iterrows():
 

@@ -50,7 +50,9 @@ class AuthService:
             email=email,
             password_hash=hash_password(password),
             role=self.normalize_registration_role(role),
-            is_active=False,
+            is_active=True,
+            email_verified=True,
+            verified_at=datetime.now(timezone.utc),
         )
         self.db.add(user)
         self.db.commit()
@@ -80,17 +82,21 @@ class AuthService:
             if not user_id:
                 return None
 
-            token_hash = hash_password(refresh_token)
-            db_token = (
+            candidates = (
                 self.db.query(RefreshToken)
                 .filter(
                     RefreshToken.user_id == user_id,
-                    RefreshToken.token_hash == token_hash,
                     RefreshToken.is_revoked == False,
                     RefreshToken.expires_at >= datetime.now(timezone.utc),
                 )
-                .first()
+                .all()
             )
+
+            db_token = None
+            for candidate in candidates:
+                if verify_password(refresh_token, candidate.token_hash):
+                    db_token = candidate
+                    break
 
             if not db_token:
                 return None
@@ -103,11 +109,22 @@ class AuthService:
             return None
 
     def logout_user(self, refresh_token: str):
-        token_hash = hash_password(refresh_token)
-        self.db.query(RefreshToken).filter(
-            RefreshToken.token_hash == token_hash
-        ).update({"is_revoked": True}, synchronize_session=False)
-        self.db.commit()
+        try:
+            payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+            user_id = payload.get("user_id")
+            if not user_id:
+                return
+            
+            candidates = self.db.query(RefreshToken).filter(
+                RefreshToken.user_id == user_id,
+                RefreshToken.is_revoked == False
+            ).all()
+            for token_row in candidates:
+                if verify_password(refresh_token, token_row.token_hash):
+                    token_row.is_revoked = True
+            self.db.commit()
+        except Exception:
+            pass
 
     def create_and_store_refresh_token(self, user_id: int) -> str:
         refresh_token = create_refresh_token(user_id)

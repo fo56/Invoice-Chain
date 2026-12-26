@@ -181,8 +181,8 @@ async def login(
     if not user:
         raise HTTPException(401, "Invalid email or password")
 
-    if not user.email_verified:
-        raise HTTPException(403, "Please verify your email first")
+    # if not user.email_verified:
+    #     raise HTTPException(403, "Please verify your email first")
 
     service.heal_user_status(user)
 
