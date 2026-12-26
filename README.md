@@ -81,6 +81,8 @@ The traditional invoice factoring process involves a financial intermediary (a '
   <img src="frontend/public/images/InvoiceChain.png" width="80%" />
 </p>
 
+The diagram shows the intended design. In the current app the duplicate check runs against the database, minting is optional, and settlement moves no money.
+
 ## Project Status
 
 This project is finished and no longer actively developed. Known limits:
@@ -91,6 +93,9 @@ This project is finished and no longer actively developed. Known limits:
 - The duplicate check matches each new upload against itself, so every upload is flagged and needs an admin to approve it.
 - The Escrow contract has no tests, and creating an escrow records an amount without taking any funds.
 - New accounts are verified automatically, without an email check.
+- There are known security problems that have not been fixed, including a way around two-factor login and uploaded files that open without logging in. Do not deploy this app as it is or put real data in it.
+
+[docs/CODEBASE_KNOWLEDGE.md](docs/CODEBASE_KNOWLEDGE.md) explains how the code works and lists every known bug and security problem.
 
 ## Folder Structure
 
@@ -114,12 +119,16 @@ Invoice-Chain/
 │   └── tests/                 # Backend tests
 │
 ├── blockchain/                # Smart Contracts (Hardhat + Solidity)
-│   ├── contracts/             # Solidity contracts (Auction, NFT, Marketplace)
+│   ├── contracts/             # Solidity contracts (NFT, Marketplace, Auction, Escrow)
 │   ├── deployments/           # Deployment addresses & ABIs
-│   ├── scripts/               # Deployment scripts
+│   ├── scripts/               # Deployment and role scripts
 │   └── test/                  # Smart contract tests
 │
-├── docs/                      # UI preview images
+├── docs/
+│   ├── CODEBASE_KNOWLEDGE.md  # How the code works and its known problems
+│   ├── diagrams/              # Sources of the diagrams in that document
+│   └── ui-previews/           # Screenshots used in this README
+│
 ├── frontend/                  # Next.js frontend
 │   ├── __tests__/             # Frontend tests
 │   ├── public/                # Static images
@@ -146,7 +155,7 @@ Invoice-Chain/
 ### Backend
 
 - Framework: FastAPI (Python)
-- Database: PostgreSQL (Neon Serverless)
+- Database: PostgreSQL (local Docker, or a hosted service such as Neon)
 - Authentication: JWT (JSON Web Tokens)
 
 ### AI & Machine Learning
@@ -225,7 +234,7 @@ Copy the example files, then update the values for your environment:
    - **`DATABASE_URL`**: Your PostgreSQL connection string. You can use a local database or a cloud provider like Neon.
    - **`JWT_SECRET`**: Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. If it is empty or a placeholder, the backend uses a random key and everyone is logged out on each restart.
    - **`INVOICE_NFT_CONTRACT_ADDRESS`**: Update this after deploying the smart contracts (see Blockchain Setup section below).
-   - **`MINTER_PRIVATE_KEY` / `DEPLOYER_PRIVATE_KEY`**: Your wallet private keys without the `0x` prefix. You can generate a testing wallet with:
+   - **`MINTER_PRIVATE_KEY`**: The private key of the wallet that mints invoice NFTs. You can generate a testing wallet with:
      ```bash
      python -c "from eth_account import Account; a = Account.create(); print(f'Address: {a.address}'); print(f'Private Key: {a.key.hex()}')"
      ```
@@ -236,9 +245,10 @@ Copy the example files, then update the values for your environment:
 
 1. Copy the example file: `cp blockchain/deployments/.env.example blockchain/.env`
 2. Open `blockchain/.env` and configure accordingly:
-   - **Contract Addresses**: Use the addresses printed in the console after completing the Hardhat deployment script.
-   - **`MINTER_PRIVATE_KEY` / `DEPLOYER_PRIVATE_KEY`**: Matching the private keys you configured for the backend for permissions execution.
-   - **`FEE_RECIPIENT_ADDRESS` / `MULTISIG_ADDRESS`**: Not used yet. The deploy script uses the deployer's address for both.
+   - **`DEPLOYER_PRIVATE_KEY`**: The wallet that deploys and owns the contracts. It gets the minter role, so it must be the backend's `MINTER_PRIVATE_KEY` wallet unless you grant that role to another one with `scripts/grantRole.ts`.
+   - **`BASE_SEPOLIA_RPC_URL`**: The network node to deploy through. The public node is the default.
+   - **`BASESCAN_API_KEY`**: Only needed to verify contracts.
+   - **`INVOICE_NFT_CONTRACT_ADDRESS`**: Only needed by `scripts/grantRole.ts`. Use the address printed by the deploy script.
 
 ---
 
@@ -287,10 +297,7 @@ Deployment artifacts are written to:
 - `blockchain/deployments/baseSepolia.json`
 - `blockchain/deployments/addresses.ts`
 
-Use deployed values to populate backend env fields, especially:
-
-- `INVOICE_NFT_CONTRACT_ADDRESS`
-- `MINTER_PRIVATE_KEY`
+Then set `INVOICE_NFT_CONTRACT_ADDRESS` in `backend/.env` to the new InvoiceNFT address. The backend reads the contract ABI from `blockchain/deployments/`, so no files need copying.
 
 ### 3. Run the Backend
 

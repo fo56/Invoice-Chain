@@ -1,0 +1,21 @@
+stateDiagram-v2
+  [*] --> pending_review: upload
+  pending_review --> flagged: duplicate or anomaly check
+  flagged --> pending_review: seller edits
+  pending_review --> approved: admin approves
+  flagged --> approved: admin override
+  pending_review --> rejected: admin rejects
+  flagged --> rejected: admin rejects
+  rejected --> pending_review: seller edits
+  approved --> pending_review: seller edits
+  listed --> pending_review: seller edits
+  approved --> listed: create listing
+  approved --> minted: mint
+  minted --> listed: create listing
+  listed --> approved: cancel listing
+  approved --> funded: full funding or auction close
+  listed --> funded: full funding or auction close
+  minted --> funded: full funding or auction close
+  approved --> listed: partial fractional funding
+  funded --> repayment_processing: seller reports repayment
+  repayment_processing --> settled: admin confirms
