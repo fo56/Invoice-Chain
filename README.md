@@ -18,9 +18,9 @@
 
 ## Project summary
 
-InvoiceChain is a decentralized marketplace that enables Small and Medium Enterprises (SMEs) to tokenize their outstanding invoices as ERC-1155 multi-token assets on blockchain, providing immediate liquidity while offering investors fractional ownership opportunities in revenue-generating receivables.
+InvoiceChain is a demo of a decentralized marketplace where Small and Medium Enterprises (SMEs) sell their outstanding invoices to investors, whole or in fractional shares. Approved invoices can be minted as ERC-1155 tokens.
 
-Traditional invoice factoring is slow and dominated by large financial intermediaries who charge high fees. InvoiceChain puts the entire workflow on-chain : from invoice minting to trading, settlement, and escrow - making the process transparent, automated, and accessible to any business regardless of size.
+Traditional invoice factoring is slow and dominated by large financial intermediaries who charge high fees. InvoiceChain explores how that workflow could move on-chain. Only minting uses the blockchain today. Trading, settlement and escrow are simulated in the web app, and no real money moves. See [Project Status](#project-status).
 
 ## Problem statement and existing challenges
 
@@ -53,33 +53,29 @@ The traditional invoice factoring process involves a financial intermediary (a '
 
 ## How InvoiceChain does it
 
-- Permissionless Access via Wallet Authentication - Instead of credit applications, financial statements, and eligibility checks:
-  - Any user registers with an email and connects a MetaMask wallet.
-  - KYC is handled via document upload and admin verification, a one-time process.
-  - Once KYC-verified, an SME can upload and tokenize any invoice immediately.
-- AI-Powered OCR Pipeline (Eliminating Manual Processing)
-  - SME uploads a PDF or photo of the invoice.
-  - PyMuPDF + OpenCV preprocesses: deskews, denoises, binarizes the image.
-  - Tesseract OCR extracts: invoice number, client name, amount, due date.
-  - Confidence scoring flags low-quality extractions for manual correction.
-  - Total processing time: under 2 minutes vs. 7-21 days in traditional factoring.
-- On-Chain Fraud Prevention (keccak256 Hash Registry)
-  - After OCR, fields are canonicalized (normalized, lowercased, deduplicated).
-  - A keccak256 hash of the canonical string is generated - a unique fingerprint of the invoice.
-  - Before minting, the smart contract checks: has this hash ever been registered?
-  - If yes: transaction reverts with 'Duplicate invoice'.
-  - If no: hash recorded on-chain permanently - no future system can accept this invoice again.
-- Transparent Marketplace with Risk Scoring
-  - All listings are public on the marketplace - any investor can browse, filter, and analyze.
-  - Each invoice has a multi-factor risk score (0–100) computed from: payment history, client reputation, seller track record, invoice age, industry risk.
-  - Machine learning anomaly detection flags unusual patterns before they reach the marketplace.
-  - Investors see the full ownership history on-chain, no information asymmetry.
-- Smart Contract Escrow (Eliminating Counterparty Risk)
-  - When an investor purchases an invoice, funds go into a smart contract escrow - not to a company.
-  - The smart contract releases funds to the SME only when ownership transfer is confirmed.
-- Auction & Fractional Ownership (Democratizing Investment)
-  - Auction mechanism: price discovery through competitive bidding — no more take-it-or-leave-it factor rates.
-  - Fractional shares: an invoice can be split into shares - retail accessible.
+- Sign-Up and KYC
+  - Users register with an email and password, and can link a MetaMask wallet.
+  - KYC is a document upload that an admin approves.
+  - A KYC-approved SME can upload invoices. An admin must approve each invoice before it can be listed or minted.
+- Invoice Reading (OCR)
+  - The SME uploads a PDF or photo of the invoice.
+  - Text is read directly from digital PDFs with pdfplumber. Scans and photos are cleaned up with OpenCV (black-and-white threshold and denoising) and read with Tesseract. Only the first page of a scanned PDF is read.
+  - Text patterns pick out the invoice number, seller, client, amount, currency and dates.
+  - The SME reviews and corrects the extracted fields. The confidence shown for each field is a fixed value for whether its pattern matched, not a measured accuracy.
+- Duplicate Prevention (keccak256 Hash Registry)
+  - The invoice fields are normalized and hashed with keccak256 to give each invoice a fingerprint.
+  - The InvoiceNFT contract refuses to mint a hash it has already registered. This only covers invoices minted through the same contract.
+- Marketplace and Risk Checks
+  - Logged-in investors can browse approved invoices.
+  - An anomaly check (Isolation Forest and rule-based checks) can flag unusual invoices for an admin to review.
+  - An XGBoost model for scoring sellers from 0 to 100 is included, but the app does not pass it the seller's data, so most sellers get the default score of 50.
+  - The risk figure shown on marketplace listings is based on how confidently the invoice was read, not on credit risk.
+- Escrow
+  - The web app records an escrow status and reference for each funded invoice. No funds are held.
+  - An Escrow contract is included as a prototype. The app does not use it.
+- Auction & Fractional Ownership
+  - Investors can bid on auction invoices or buy fractional shares. Bids and purchases are database records.
+  - The Auction and Marketplace contracts do the same on-chain and have tests, but the app does not use them.
 
 <p align="center">
   <img src="frontend/public/images/InvoiceChain.png" width="80%" />
@@ -90,7 +86,10 @@ The traditional invoice factoring process involves a financial intermediary (a '
 This project is finished and no longer actively developed. Known limits:
 
 - Funding, bidding and settlement in the web app are simulated in the database. Only invoice minting uses a smart contract. The Marketplace, Auction and Escrow contracts are not connected to the app.
-- The Escrow contract has no tests.
+- Minting is only available through the API. There is no screen for it.
+- Seller risk scores are almost always the default of 50.
+- The duplicate check matches each new upload against itself, so every upload is flagged and needs an admin to approve it.
+- The Escrow contract has no tests, and creating an escrow records an amount without taking any funds.
 - New accounts are verified automatically, without an email check.
 
 ## Folder Structure
@@ -99,7 +98,7 @@ This project is finished and no longer actively developed. Known limits:
 Invoice-Chain/
 ├── ai/                        # AI & ML Microservice (FastAPI)
 │   ├── data/                  # Datasets for ML training
-│   ├── ml/                    # Serialized ML models (.joblib)
+│   ├── ml/                    # Serialized ML models (.joblib, XGBoost JSON)
 │   ├── scripts/               # Data processing & training scripts
 │   ├── services/              # Core ML logic (OCR, Risk, Anomaly)
 │   ├── main.py                # Microservice entrypoint
@@ -239,7 +238,7 @@ Copy the example files, then update the values for your environment:
 2. Open `blockchain/.env` and configure accordingly:
    - **Contract Addresses**: Use the addresses printed in the console after completing the Hardhat deployment script.
    - **`MINTER_PRIVATE_KEY` / `DEPLOYER_PRIVATE_KEY`**: Matching the private keys you configured for the backend for permissions execution.
-   - **`FEE_RECIPIENT_ADDRESS` / `MULTISIG_ADDRESS`**: A valid wallet address matching your network configuration that will receive marketplace fees.
+   - **`FEE_RECIPIENT_ADDRESS` / `MULTISIG_ADDRESS`**: Not used yet. The deploy script uses the deployer's address for both.
 
 ---
 

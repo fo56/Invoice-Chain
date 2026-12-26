@@ -1,10 +1,10 @@
 # Invoice-Chain Smart Contracts
 
-This directory contains the smart contracts that power the Invoice-Chain platform. The project is built using Hardhat, Solidity, and `viem`.
+This directory contains the Invoice-Chain smart contracts. The web app only uses InvoiceNFT; the other three are prototypes that are not connected to it. The project is built using Hardhat, Solidity, and `viem`.
 
 ## Core Contracts
 - **InvoiceNFT.sol**: Represents an invoice on the blockchain with fractional share support.
-- **Escrow.sol**: Holds user funds securely until transactions are settled.
+- **Escrow.sol**: Prototype that records and releases escrowed funds. It has no tests, and creating an escrow does not take in any funds.
 - **Marketplace.sol**: Facilitates buying and selling of fractional invoice shares.
 - **Auction.sol**: Manages bidding and settlement for high-demand invoice shares.
 
@@ -22,7 +22,7 @@ Before you can deploy these contracts or verify them on Blockscout/Basescan, you
    * **`BASESCAN_API_KEY`**: This is required so Hardhat can automatically upload your source code to the block explorer for public transparency. Go to [Basescan.org](https://basescan.org/), create an account, and generate a new API key under your profile settings.
 
 *(Optional Production Governance Keys)*
-   * **`MULTISIG_ADDRESS` & `FEE_RECIPIENT_ADDRESS`**: For production deployments, governance powers and protocol fees should not be handled by a single person. Create a Multi-Signature wallet on [Safe](https://app.safe.global/) (e.g. 2 out of 3 founders). Set this Safe address as your protocol's fee recipient to securely collect marketplace revenue into a decentralized treasury. For local testing, any standard wallet address will work.
+   * **`MULTISIG_ADDRESS` & `FEE_RECIPIENT_ADDRESS`**: The deploy script does not read these yet; it uses the deployer address for both. For production deployments, governance powers and protocol fees should not be handled by a single person. Create a Multi-Signature wallet on [Safe](https://app.safe.global/) (e.g. 2 out of 3 founders). Set this Safe address as your protocol's fee recipient to securely collect marketplace revenue into a decentralized treasury. For local testing, any standard wallet address will work.
 
 ---
 
