@@ -1,12 +1,12 @@
 {
   "network": "baseSepolia",
   "chainId": 84532,
-  "deployedAt": "2026-07-27T06:01:31.286Z",
-  "deployer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "deployedAt": "2026-03-29T08:05:36.500Z",
+  "deployer": "0xaf8a698bfa17ab5d528999146137bed8325ab128",
   "version": "1.0.0",
   "contracts": {
     "InvoiceNFT": {
-      "address": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+      "address": "0xde076e81b052d5a9f57d6d3ef06c144a14e33372",
       "abi": [
         {
           "inputs": [
@@ -1310,7 +1310,7 @@
       "description": "ERC1155 token for invoice NFTs with burn/settlement support"
     },
     "Escrow": {
-      "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+      "address": "0x9817c8e0858285e994f373e3ed7be7a5ac80938c",
       "abi": [
         {
           "inputs": [
@@ -2204,7 +2204,7 @@
       "description": "Multi-sig escrow for secure fund management and settlement"
     },
     "Marketplace": {
-      "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+      "address": "0xdd6c4ea7054624f46353c0220b7b9234dc4283ab",
       "abi": [
         {
           "inputs": [
@@ -2872,7 +2872,7 @@
       "description": "Fixed-price marketplace for invoice share trading"
     },
     "Auction": {
-      "address": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+      "address": "0x159cdb92fdd7c18c607f83f4cab1983e08b25abd",
       "abi": [
         {
           "inputs": [

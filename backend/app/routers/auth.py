@@ -83,7 +83,12 @@ async def register(
     if db.query(User).filter_by(email=user_data.email).first():
         raise HTTPException(400, "Email already registered")
 
-    user = service.register_user(user_data.email, user_data.password, user_data.role)
+    try:
+        user = service.register_user(
+            user_data.email, user_data.password, user_data.role
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
     token = service.create_verification_token(user.id)
 
     email_service.send_verification_email(user.email, token)
@@ -180,9 +185,6 @@ async def login(
     user = service.authenticate_user(credentials.email, credentials.password)
     if not user:
         raise HTTPException(401, "Invalid email or password")
-
-    # if not user.email_verified:
-    #     raise HTTPException(403, "Please verify your email first")
 
     service.heal_user_status(user)
 

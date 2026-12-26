@@ -99,7 +99,6 @@ export default function RegisterPage() {
             <SelectContent>
               <SelectItem value="seller">Seller (Invoice Seller)</SelectItem>
               <SelectItem value="investor">Investor (Invoice Buyer)</SelectItem>
-              <SelectItem value="admin">Admin</SelectItem>
             </SelectContent>
           </Select>
         </div>

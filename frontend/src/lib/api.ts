@@ -4,7 +4,7 @@ import { getBackendOrigin } from "./backendOrigin";
 // CONSTANTS
 const API_BASE = `${getBackendOrigin()}/api/v1`;
 const AUTH_REFRESH_URL = `${API_BASE}/auth/refresh`;
-const LOGIN_REDIRECT = "/login?expired=true";
+const LOGIN_REDIRECT = "/auth/login?expired=true";
 
 const DEFAULT_TIMEOUT = 10000;
 const INVESTOR_TIMEOUT = 60000;

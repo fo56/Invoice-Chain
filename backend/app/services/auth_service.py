@@ -29,13 +29,16 @@ class AuthService:
     # User Roles
     def normalize_registration_role(self, raw_role: Optional[str]) -> UserRole:
         role = (raw_role or "seller").strip().lower()
+        # Admins are never self-registered: use scripts/create_admin.py or the
+        # admin users page.
         mapping = {
             "seller": UserRole.SELLER,
             "sme": UserRole.SELLER,
-            "admin": UserRole.ADMIN,
             "investor": UserRole.INVESTOR,
         }
-        return mapping.get(role, UserRole.SELLER)
+        if role not in mapping:
+            raise ValueError("Role must be seller or investor")
+        return mapping[role]
 
     # Verification & Authentication
     def authenticate_user(self, email: str, password: str) -> Optional[User]:

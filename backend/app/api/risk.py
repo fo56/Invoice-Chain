@@ -13,7 +13,7 @@ from app.services.fraud_anomaly import InvoiceAnomalyService
 from app.auth.dependencies import require_admin
 from pydantic import BaseModel
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 risk_engine = RiskScoringEngine()
 anomaly_explainer = InvoiceAnomalyService()
 logger = logging.getLogger(__name__)

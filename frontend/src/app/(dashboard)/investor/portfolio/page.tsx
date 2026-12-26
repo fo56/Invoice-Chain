@@ -109,9 +109,9 @@ export default function EnhancedPortfolio() {
       <div className="max-w-7xl mx-auto mb-12">
         <div className="flex bg-white/60 backdrop-blur-sm p-1.5 rounded-2xl w-fit shadow-lg border border-white/50">
           <Link
-            href="/INVESTOR/marketplace"
+            href="/investor/marketplace"
             className={`px-8 py-3 rounded-xl text-sm font-bold transition-all ${
-              pathname === "/INVESTOR/marketplace"
+              pathname === "/investor/marketplace"
                 ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg"
                 : "text-slate-600"
             }`}
@@ -120,9 +120,9 @@ export default function EnhancedPortfolio() {
           </Link>
 
           <Link
-            href="/INVESTOR/portfolio"
+            href="/investor/portfolio"
             className={`px-8 py-3 rounded-xl text-sm font-bold transition-all ${
-              pathname === "/INVESTOR/portfolio"
+              pathname === "/investor/portfolio"
                 ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg"
                 : "text-slate-600"
             }`}
