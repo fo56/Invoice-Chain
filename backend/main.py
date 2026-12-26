@@ -15,7 +15,7 @@ from app.services.blockchain_sync import (
 )
 
 # Grouped Routers
-from app.api.router import api_router
+from app.routers.api import api_router
 from app.routers.notifications import router as notifications_router
 
 # Configure logging

@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
 # Import individual functional routers
-from app.api.risk import router as risk_router
-from app.api.analytics import router as analytics_router
-from app.api.sme_dashboard import router as sme_dashboard_router
+from app.routers.risk import router as risk_router
+from app.routers.analytics import router as analytics_router
+from app.routers.sme_dashboard import router as sme_dashboard_router
 from app.routers.invoice import router as invoice_router
 from app.routers.auth import router as auth_router
 from app.routers.kyc import router as kyc_router, admin_router as admin_kyc_router

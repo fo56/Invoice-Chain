@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import tempfile
+
 import anyio
 from datetime import datetime, timedelta
 
@@ -12,12 +14,12 @@ from app.auth.hashing import hash_password, verify_password
 from app.auth.tokens import create_access_token
 from app.database import get_db
 from app.models import Base, PasswordResetToken, RefreshToken, User, UserRole
-from app.routers import auth as auth_router
+from app.routers import notifications
 from app.services import email as email_service
 from app.services import auth_service
 from app.services.realtime import notification_hub
 
-TEST_DB_URL = "sqlite:///./test_auth_wallet_realtime.db"
+TEST_DB_URL = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, expire_on_commit=False)
 
@@ -32,7 +34,7 @@ def override_get_db():
 
 app = main_app.app
 app.dependency_overrides[get_db] = override_get_db
-main_app.SessionLocal = TestingSessionLocal
+notifications.SessionLocal = TestingSessionLocal
 client = TestClient(app)
 
 
@@ -140,21 +142,9 @@ def test_password_reset_wallet_and_realtime_smoke_flow():
         )
         assert new_login.status_code == 200
 
-        wallet_ok = client.patch(
-            "/api/v1/profile/me",
-            json={"wallet_address": "0x1234567890abcdef1234567890abcdef12345678"},
-        )
-        assert wallet_ok.status_code == 200
-        assert (
-            wallet_ok.json().get("wallet_address")
-            == "0x1234567890abcdef1234567890abcdef12345678"
-        )
-
-        wallet_bad = client.patch(
-            "/api/v1/profile/me",
-            json={"wallet_address": "not-a-wallet"},
-        )
-        assert wallet_bad.status_code == 400
+        profile = client.patch("/api/v1/profile/me", json={"company_name": "Acme"})
+        assert profile.status_code == 200
+        assert profile.json()["company_name"] == "Acme"
 
         access_token = create_access_token(user.id)
         ws_headers = {"cookie": f"access_token={access_token}"}

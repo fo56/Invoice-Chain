@@ -277,19 +277,6 @@ class AuthService:
         ).update({"is_used": True}, synchronize_session=False)
         self.db.commit()
 
-    def get_verification_status(self, user_id: int) -> dict:
-        """Returns the current verification state for a user."""
-        user = self.db.query(User).get(user_id)
-        if not user:
-            return {"verified": False, "exists": False}
-
-        return {
-            "verified": user.email_verified,
-            "verified_at": user.verified_at,
-            "is_active": user.is_active,
-            "exists": True,
-        }
-
     def heal_user_status(self, user: User):
         """Ensures verified users are marked as active (Legacy account fix)."""
         if user.email_verified and not user.is_active:

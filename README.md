@@ -5,12 +5,14 @@
 - [Project Summary](#project-summary)
 - [Problem Statement and Existing Challenges](#problem-statement-and-existing-challenges)
 - [How InvoiceChain Does It](#how-invoicechain-does-it)
+- [Project Status](#project-status)
 - [Folder Structure](#folder-structure)
 - [Technology Stack](#technology-stack)
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Running the Application](#running-the-application)
+- [Running the Tests](#running-the-tests)
 - [UI Previews](#ui-previews)
 - [Demo Video](#demo-video)
 
@@ -83,6 +85,14 @@ The traditional invoice factoring process involves a financial intermediary (a '
   <img src="frontend/public/images/InvoiceChain.png" width="80%" />
 </p>
 
+## Project Status
+
+This project is finished and no longer actively developed. Known limits:
+
+- Funding, bidding and settlement in the web app are simulated in the database. Only invoice minting uses a smart contract. The Marketplace, Auction and Escrow contracts are not connected to the app.
+- The Escrow contract has no tests.
+- New accounts are verified automatically, without an email check.
+
 ## Folder Structure
 
 ```bash
@@ -97,30 +107,31 @@ Invoice-Chain/
 │
 ├── backend/                   # Core FastAPI API (Python)
 │   ├── app/                   # Core application code
-│   │   ├── api/               # API config & routing setup
 │   │   ├── auth/              # JWT authentication & security
-│   │   ├── routers/           # API endpoints (invoice, KYC, wallet)
+│   │   ├── routers/           # All API endpoints (combined in api.py)
 │   │   ├── schemas/           # Pydantic schemas (data validation)
 │   │   └── services/          # Business logic & ai_client
-│   ├── scripts/               # DB seeding scripts
+│   ├── scripts/               # DB seeding and admin creation scripts
 │   └── tests/                 # Backend tests
 │
 ├── blockchain/                # Smart Contracts (Hardhat + Solidity)
 │   ├── contracts/             # Solidity contracts (Auction, NFT, Marketplace)
 │   ├── deployments/           # Deployment addresses & ABIs
-│   ├── ignition/              # Hardhat deployment modules
 │   ├── scripts/               # Deployment scripts
 │   └── test/                  # Smart contract tests
 │
+├── docs/                      # UI preview images
 ├── frontend/                  # Next.js frontend
-│   ├── app/                   # App routes (Admin, SME, Investor, Auth)
-│   ├── components/            # Reusable UI components
-│   ├── context/               # Global state (Auth, Wallet)
-│   ├── hooks/                 # Custom React hooks
-│   └── lib/                   # Utilities, API clients, Web3 helpers
+│   ├── __tests__/             # Frontend tests
+│   ├── public/                # Static images
+│   └── src/
+│       ├── app/               # App routes (Admin, SME, Investor, Auth)
+│       ├── components/        # Reusable UI components
+│       ├── context/           # Global state (Auth, Wallet)
+│       ├── hooks/             # Custom React hooks
+│       └── lib/               # Utilities, API clients, Web3 helpers
 │
 ├── docker-compose.yml         # Docker orchestration
-├── package.json               # Root workspace config
 └── README.md                  # Project documentation
 ```
 
@@ -213,7 +224,7 @@ Copy the example files, then update the values for your environment:
 1. Copy the example file: `cp backend/.env.example backend/.env`
 2. Open `backend/.env` and populate the placeholders with your actual keys:
    - **`DATABASE_URL`**: Your PostgreSQL connection string. You can use a local database or a cloud provider like Neon.
-   - **`JWT_SECRET`**: Generate a secure random string for signing JWT tokens.
+   - **`JWT_SECRET`**: Generate one with `python -c "import secrets; print(secrets.token_hex(32))"`. If it is empty or a placeholder, the backend uses a random key and everyone is logged out on each restart.
    - **`INVOICE_NFT_CONTRACT_ADDRESS`**: Update this after deploying the smart contracts (see Blockchain Setup section below).
    - **`MINTER_PRIVATE_KEY` / `DEPLOYER_PRIVATE_KEY`**: Your wallet private keys without the `0x` prefix. You can generate a testing wallet with:
      ```bash
@@ -290,12 +301,26 @@ From `backend/`:
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
+Admin accounts can't be created from the sign-up page. After the first start, create one from `backend/`:
+
+```bash
+python -m scripts.create_admin admin@example.com
+```
+
 ### 4. Run the Frontend
 
 From `frontend/`:
 
 ```bash
 npm run dev
+```
+
+## Running the Tests
+
+```bash
+cd backend && pip install pytest && python -m pytest tests
+cd frontend && npx vitest run
+cd blockchain && npx hardhat test
 ```
 
 ## UI Previews
@@ -305,36 +330,36 @@ npm run dev
 #### Seller Dashboard
 
 <p align="center">
-  <img src="frontend/ui-previews/seller_dashboard.png" width="80%" />
+  <img src="docs/ui-previews/seller_dashboard.png" width="80%" />
 </p>
 
 #### Current Invoices Status Page
 
 <p align="center">
-  <img src="frontend/ui-previews/current_invoices_status.png" width="80%" />
+  <img src="docs/ui-previews/current_invoices_status.png" width="80%" />
 </p>
 
 #### Invoice Upload Gateway
 
 <p align="center">
-  <img src="frontend/ui-previews/invoice_upload.png" width="80%" />
+  <img src="docs/ui-previews/invoice_upload.png" width="80%" />
 </p>
 
 ### Investor
 
 #### Investor Marketplace
 <p align="center">
-  <img src="frontend/ui-previews/investor_marketplace.png" width="80%" />
+  <img src="docs/ui-previews/investor_marketplace.png" width="80%" />
 </p>
 
 #### Investor Portfolio
 <p align="center">
-  <img src="frontend/ui-previews/investor_portfolio.png" width="80%" />
+  <img src="docs/ui-previews/investor_portfolio.png" width="80%" />
 </p>
 
 #### Invoice Transaction
 <p align="center">
-  <img src="frontend/ui-previews/invoice_transaction.png" width="80%" />
+  <img src="docs/ui-previews/invoice_transaction.png" width="80%" />
 </p>
 
 
@@ -343,22 +368,22 @@ npm run dev
 #### Admin Dashboard
 
 <p align="center">
-  <img src="frontend/ui-previews/admin_dashboard.png" width="80%" />
+  <img src="docs/ui-previews/admin_dashboard.png" width="80%" />
 </p>
 
 #### Fraud Review Queue
 
 <p align="center">
-  <img src="frontend/ui-previews/fraud_review_queue.png" width="80%" />
+  <img src="docs/ui-previews/fraud_review_queue.png" width="80%" />
 </p>
 
 #### Platform Statistics and Analytics
 
 <p align="center">
-  <img src="frontend/ui-previews/platform_statistics.png" width="80%" />
+  <img src="docs/ui-previews/platform_statistics.png" width="80%" />
 </p>
 <p align="center">
-  <img src="frontend/ui-previews/risk_analytics.png" width="80%" />
+  <img src="docs/ui-previews/risk_analytics.png" width="80%" />
 </p>
 
 ## Demo Video

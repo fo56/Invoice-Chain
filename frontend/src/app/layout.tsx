@@ -4,7 +4,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { WalletProvider } from "@/context/WalletContext";
 import { RPC_PROVIDER } from "@/lib/config";
-import { TopBar } from "@/components/TopBar";
+import { TopBar } from "@/components/layout/TopBar";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });

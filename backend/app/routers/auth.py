@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import User, EmailVerificationToken, PasswordResetToken
+from ..models import User
 from ..schemas.auth import (
     UserCreate,
     UserLogin,
@@ -26,23 +26,15 @@ from ..schemas.auth import (
 )
 from ..services.auth_service import AuthService
 from ..services import email as email_service
-from ..auth.tokens import (
-    decode_token,
-)
-from ..models import (
-    CreditHistory,
-    EmailVerificationToken,
-    PasswordResetToken,
-    User,
-    RefreshToken,
-    UserRole,
-)
-from ..services import email_verification, email as email_service
 from ..services.rate_limit import enforce_rate_limit
-from ..auth.utils import set_auth_cookies, clear_auth_cookies
 from ..auth.tokens import decode_token
+from ..auth.utils import set_auth_cookies, clear_auth_cookies
 
 router = APIRouter(tags=["Authentication"])
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 
 def _get_user_from_cookie(access_token: str | None, db: Session) -> User:
@@ -77,7 +69,7 @@ def _get_user_from_cookie(access_token: str | None, db: Session) -> User:
 async def register(
     user_data: UserCreate, request: Request, db: Session = Depends(get_db)
 ):
-    enforce_rate_limit(key=f"reg:{request.client.host}", limit=10, window_seconds=600)
+    enforce_rate_limit(key=f"reg:{_client_ip(request)}", limit=10, window_seconds=600)
     service = AuthService(db)
 
     if db.query(User).filter_by(email=user_data.email).first():
@@ -179,7 +171,7 @@ async def login(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    enforce_rate_limit(key=f"login:{request.client.host}", limit=20, window_seconds=600)
+    enforce_rate_limit(key=f"login:{_client_ip(request)}", limit=20, window_seconds=600)
     service = AuthService(db)
 
     user = service.authenticate_user(credentials.email, credentials.password)

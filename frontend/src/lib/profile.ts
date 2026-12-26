@@ -19,7 +19,6 @@ export const updateMyProfile = async (payload: {
   full_name?: string | null;
   company_name?: string | null;
   phone?: string | null;
-  wallet_address?: string | null;
 }): Promise<User> => {
   const { data } = await api.patch<User>("/profile/me", payload);
   return data;
