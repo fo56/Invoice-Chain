@@ -1,0 +1,28 @@
+flowchart LR
+  browser["Browser + MetaMask"]
+  next["Next.js app<br/>frontend/src/app"]
+  mw["Route guard<br/>frontend/src/middleware.ts"]
+  api["FastAPI backend<br/>backend/main.py"]
+  svc["Services<br/>backend/app/services"]
+  ws["WebSocket hub<br/>services/realtime.py"]
+  ai["AI service<br/>ai/main.py"]
+  pg[("PostgreSQL")]
+  redis[("Redis<br/>stats cache")]
+  s3[("MinIO or S3<br/>or local uploads/")]
+  smtp["SMTP server"]
+  nft["InvoiceNFT on Base Sepolia"]
+  other["Marketplace, Auction, Escrow<br/>contracts (not connected)"]
+  browser --> next
+  next --> mw
+  mw -->|"GET /auth/me"| api
+  browser -->|"REST /api/v1 with cookies"| api
+  browser <-->|"/ws/notifications"| ws
+  api --> svc
+  api --> ws
+  svc --> pg
+  svc --> redis
+  svc --> s3
+  svc --> smtp
+  svc -->|"/ocr /anomaly /risk-score"| ai
+  svc -->|"mint, event polling"| nft
+  other -.->|"use the token"| nft

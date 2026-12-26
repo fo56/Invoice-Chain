@@ -1,10 +1,10 @@
 # Invoice-Chain Smart Contracts
 
-This directory contains the smart contracts that power the Invoice-Chain platform. The project is built using Hardhat, Solidity, and `viem`.
+This directory contains the Invoice-Chain smart contracts. The web app only uses InvoiceNFT; the other three are prototypes that are not connected to it. The project is built using Hardhat, Solidity, and `viem`.
 
 ## Core Contracts
 - **InvoiceNFT.sol**: Represents an invoice on the blockchain with fractional share support.
-- **Escrow.sol**: Holds user funds securely until transactions are settled.
+- **Escrow.sol**: Prototype that records and releases escrowed funds. It has no tests, and creating an escrow does not take in any funds.
 - **Marketplace.sol**: Facilitates buying and selling of fractional invoice shares.
 - **Auction.sol**: Manages bidding and settlement for high-demand invoice shares.
 
@@ -14,15 +14,14 @@ This directory contains the smart contracts that power the Invoice-Chain platfor
 
 Before you can deploy these contracts or verify them on Blockscout/Basescan, you must configure your local environment.
 
-1. Create a `.env` file in this directory (you can use your `deployments/.env.example` as a template).
+1. Create a `.env` file in this directory (copy `deployments/.env.example`).
 2. **Obtain your required keys:**
 
    * **`BASE_SEPOLIA_RPC_URL`**: You need a connection to the Base Sepolia testnet blockchain. Go to an RPC provider like [Alchemy](https://alchemy.com/) or [QuickNode](https://quicknode.com/), create an account, spin up a new "Base Sepolia" application, and copy the HTTPS API Key URL.
    * **`DEPLOYER_PRIVATE_KEY`**: This is the private key of the exact wallet that will deploy and own the smart contracts. You can create a fresh wallet in [MetaMask](https://metamask.io/), go to Account Details, and click "Export Private Key". **NEVER commit this key to GitHub or share it publicly.**
    * **`BASESCAN_API_KEY`**: This is required so Hardhat can automatically upload your source code to the block explorer for public transparency. Go to [Basescan.org](https://basescan.org/), create an account, and generate a new API key under your profile settings.
 
-*(Optional Production Governance Keys)*
-   * **`MULTISIG_ADDRESS` & `FEE_RECIPIENT_ADDRESS`**: For production deployments, governance powers and protocol fees should not be handled by a single person. Create a Multi-Signature wallet on [Safe](https://app.safe.global/) (e.g. 2 out of 3 founders). Set this Safe address as your protocol's fee recipient to securely collect marketplace revenue into a decentralized treasury. For local testing, any standard wallet address will work.
+The deploy script uses the deployer's address as both the Escrow multisig and the fee recipient. For anything beyond testing, change `scripts/deploy.ts` to use a multi-signature wallet such as [Safe](https://app.safe.global/).
 
 ---
 

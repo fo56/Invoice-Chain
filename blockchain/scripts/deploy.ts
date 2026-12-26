@@ -202,48 +202,20 @@ export const DEPLOYMENT_INFO = {
   console.log("  ✓ TypeScript address file written to deployments/addresses.ts");
 
   // Write environment template
-  const envTemplate = `# Auto-generated environment template
-# Generated: ${new Date().toISOString()}
-# Copy this to .env and fill in your values
+  const envTemplate = `# Written by scripts/deploy.ts
+# Copy this to blockchain/.env and fill in your values
 
-# Blockchain RPC
-BLOCKCHAIN_RPC_URL=https://sepolia.base.org
+# Network node for deploying
 BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
 
-# Smart Contracts
-INVOICE_NFT_CONTRACT_ADDRESS=${invoiceNFT.address}
-ESCROW_CONTRACT_ADDRESS=${escrow.address}
-MARKETPLACE_CONTRACT_ADDRESS=${marketplace.address}
-AUCTION_CONTRACT_ADDRESS=${auction.address}
-
-# Backend Wallet (for minting and burning)
-# IMPORTANT: Keep this private key secret!
-# Generate with: python -c "from eth_account import Account; a = Account.create(); print(a.address, a.key.hex())"
-MINTER_PRIVATE_KEY=<your-backend-private-key-here>
+# Wallet that deploys and owns the contracts. Keep this private key secret!
 DEPLOYER_PRIVATE_KEY=<your-deployer-private-key-here>
 
-# Fee Recipient
-FEE_RECIPIENT_ADDRESS=${deployer.account.address}
+# Only needed to verify contracts on Basescan
+BASESCAN_API_KEY=
 
-# Blockchain Sync
-BLOCKCHAIN_SYNC_ENABLED=true
-BLOCKCHAIN_SYNC_INTERVAL_SECONDS=30
-BLOCKCHAIN_SYNC_START_BLOCK=latest
-
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/invoice_chain
-
-# Redis (for caching/queues)
-REDIS_URL=redis://localhost:6379
-
-# AWS S3 (for document storage)
-AWS_ACCESS_KEY_ID=<your-aws-key>
-AWS_SECRET_ACCESS_KEY=<your-aws-secret>
-S3_BUCKET_NAME=invoice-chain-docs
-
-# Multisig (for production)
-# Update these in production for decentralized governance
-MULTISIG_ADDRESS=${deployer.account.address}
+# Only needed by scripts/grantRole.ts
+INVOICE_NFT_CONTRACT_ADDRESS=${invoiceNFT.address}
 `;
   fs.writeFileSync(path.join(outDir, ".env.example"), envTemplate);
   console.log("  ✓ Environment template written to deployments/.env.example");
@@ -270,15 +242,16 @@ MULTISIG_ADDRESS=${deployer.account.address}
   console.log("  deployments/.env.example");
 
   console.log("\nNext Steps:");
-  console.log("  1. Copy deployments/baseSepolia.json to frontend/public/");
-  console.log("  2. Copy deployments/baseSepolia.json to backend/");
-  console.log("  3. Update .env with MINTER_PRIVATE_KEY and DEPLOYER_PRIVATE_KEY");
   console.log(
-    "  4. Grant additional roles using: npx hardhat run scripts/grantRole.ts --network baseSepolia -- minter|burner|pauser <address>"
+    `  1. Set INVOICE_NFT_CONTRACT_ADDRESS=${invoiceNFT.address} in backend/.env`
   );
-  console.log("  5. Start backend: cd backend && uvicorn main:app --reload");
-  console.log("  6. Start frontend: cd frontend && npm run dev");
-  console.log("  7. (Optional) Verify contracts on Basescan:");
+  console.log("  2. Set MINTER_PRIVATE_KEY and BLOCKCHAIN_RPC_URL in backend/.env");
+  console.log(
+    "  3. Grant additional roles using: npx hardhat run scripts/grantRole.ts --network baseSepolia -- minter|burner|pauser <address>"
+  );
+  console.log("  4. Start backend: cd backend && uvicorn main:app --reload");
+  console.log("  5. Start frontend: cd frontend && npm run dev");
+  console.log("  6. (Optional) Verify contracts on Basescan:");
   console.log(
     `     npx hardhat verify --network baseSepolia ${invoiceNFT.address} ${deployer.account.address}`
   );
@@ -289,8 +262,8 @@ MULTISIG_ADDRESS=${deployer.account.address}
   console.log("  • Config: deployments/.env.example");
 
   console.log("\nImportant Notes:");
-  console.log("  • Update MULTISIG_ADDRESS for production governance");
-  console.log("  • Update FEE_RECIPIENT_ADDRESS to governance multisig");
+  console.log("  • The deployer is the Escrow multisig; change it here for production");
+  console.log("  • The deployer receives platform fees; change it here for production");
   console.log("  • Never commit private keys to version control");
   console.log("  • Test thoroughly on testnet before mainnet deployment");
 

@@ -1,0 +1,33 @@
+erDiagram
+  USERS ||--o{ INVOICES : "sells"
+  USERS ||--o| CREDIT_HISTORY : "has score"
+  USERS ||--o{ KYC_SUBMISSIONS : "submits"
+  USERS ||--o{ LINKED_WALLETS : "links"
+  USERS ||--o{ REFRESH_TOKENS : "holds"
+  INVOICES ||--o{ MARKETPLACE_LISTINGS : "listed as"
+  INVOICES ||--o{ MARKETPLACE_AUCTIONS : "auctioned as"
+  MARKETPLACE_LISTINGS |o--o{ MARKETPLACE_AUCTIONS : "opens"
+  INVOICES ||--o{ AUCTION_BIDS : "receives"
+  USERS ||--o{ AUCTION_BIDS : "places"
+  INVOICES ||--o{ REPAYMENT_SNAPSHOTS : "funded by"
+  USERS ||--o{ REPAYMENT_SNAPSHOTS : "invests"
+  INVOICES ||--o{ MARKETPLACE_TRANSACTIONS : "logs"
+  INVOICES ||--o{ SETTLEMENT_RECORDS : "repaid via"
+  INVOICES ||--o{ CREDIT_EVENTS : "produces"
+  INVOICES |o..o{ FRAUD_FLAGS : "no foreign key"
+  INVOICES {
+    int id PK
+    int seller_id FK
+    string canonical_hash UK
+    string status
+    float amount
+    string due_date
+    string token_id
+    string escrow_status
+  }
+  REPAYMENT_SNAPSHOTS {
+    int invoice_id FK
+    int investor_id FK
+    float funded_amount
+    datetime repaid_at
+  }

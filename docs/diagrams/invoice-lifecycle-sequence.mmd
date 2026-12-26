@@ -1,0 +1,31 @@
+sequenceDiagram
+  actor Seller
+  actor Admin
+  actor Investor
+  participant API as backend/app/routers/invoice.py
+  participant AI as ai/main.py
+  participant DB as PostgreSQL
+  participant Hub as backend/app/services/realtime.py
+  Seller->>API: POST /invoice/upload
+  API->>AI: POST /ocr
+  AI-->>API: fields and confidence
+  API->>DB: insert invoice (pending_review)
+  API->>DB: duplicate check matches the new row itself, set flagged
+  API-->>Seller: OCR fields to correct
+  Seller->>API: PUT /invoice/ID
+  API->>AI: POST /anomaly
+  API->>DB: save, back to pending_review
+  Admin->>API: PUT /invoice/ID/review?action=approve
+  API->>DB: approved, open flags resolved
+  Note over Seller,DB: The marketplace already shows approved invoices
+  opt No screen calls this
+    Seller->>API: POST /invoice/listings
+    API->>DB: listed, plus auction row if auction
+  end
+  Investor->>API: POST /invoice/ID/fund
+  API->>DB: RepaymentSnapshot, funded, simulated reference
+  API->>Hub: invoice_funded
+  Seller->>API: POST /invoice/ID/repay
+  API->>DB: repayment_processing, SettlementRecord
+  Admin->>API: POST /invoice/settlements/ID/confirm
+  API->>DB: settled, CreditEvent, credit score change
