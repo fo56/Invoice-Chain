@@ -1,5 +1,3 @@
-import re
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -18,7 +16,6 @@ from ..schemas.auth import UserOut
 from ..services.ai_client import calculate_risk_score_ai
 
 router = APIRouter()
-WALLET_REGEX = re.compile(r"^0x[a-fA-F0-9]{40}$")
 
 
 REQUIRED_RISK_FIELDS = [
@@ -92,8 +89,8 @@ def update_profile_me(
 ):
     if (
         payload.full_name is None
+        and payload.company_name is None
         and payload.phone is None
-        and payload.wallet_address is None
     ):
         raise HTTPException(status_code=400, detail="No changes provided")
 
@@ -103,24 +100,6 @@ def update_profile_me(
         current_user.company_name = payload.company_name.strip() or None
     if payload.phone is not None:
         current_user.phone = payload.phone.strip() or None
-    if payload.wallet_address is not None:
-        candidate = payload.wallet_address.strip()
-        if not candidate:
-            current_user.wallet_address = None
-        elif not WALLET_REGEX.match(candidate):
-            raise HTTPException(status_code=400, detail="Invalid wallet address")
-        else:
-            existing_wallet_owner = (
-                db.query(User)
-                .filter(User.wallet_address == candidate, User.id != current_user.id)
-                .first()
-            )
-            if existing_wallet_owner:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Wallet is already linked to another account",
-                )
-            current_user.wallet_address = candidate
 
     db.commit()
     db.refresh(current_user)

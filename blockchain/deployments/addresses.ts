@@ -1,21 +1,21 @@
 // AUTO-GENERATED — do not edit manually
-// Generated at: 2026-07-27T06:01:31.309Z
+// Generated at: 2026-03-29T08:05:36.506Z
 
 export const CONTRACT_ADDRESSES = {
-  InvoiceNFT: "0x5fbdb2315678afecb367f032d93f642f64180aa3" as const,
-  Escrow: "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512" as const,
-  Marketplace: "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0" as const,
-  Auction: "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9" as const,
+  InvoiceNFT: "0xde076e81b052d5a9f57d6d3ef06c144a14e33372" as const,
+  Escrow: "0x9817c8e0858285e994f373e3ed7be7a5ac80938c" as const,
+  Marketplace: "0xdd6c4ea7054624f46353c0220b7b9234dc4283ab" as const,
+  Auction: "0x159cdb92fdd7c18c607f83f4cab1983e08b25abd" as const,
 } as const;
 
 export const CHAIN_ID = 84532; // Base Sepolia
 
-export const DEPLOYER = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266" as const;
+export const DEPLOYER = "0xaf8a698bfa17ab5d528999146137bed8325ab128" as const;
 
 export const DEPLOYMENT_INFO = {
   network: "baseSepolia" as const,
   chainId: 84532 as const,
-  deployedAt: "2026-07-27T06:01:31.309Z",
+  deployedAt: "2026-03-29T08:05:36.506Z",
   deployer: DEPLOYER,
   version: "1.0.0",
 } as const;

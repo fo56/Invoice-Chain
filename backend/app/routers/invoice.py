@@ -41,6 +41,9 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg"}
 MAX_FILE_SIZE_MB = 10
+REVIEWABLE_STATUSES = {"pending", "pending_review", "flagged"}
+EDITABLE_STATUSES = REVIEWABLE_STATUSES | {"approved", "listed", "rejected"}
+LISTABLE_STATUSES = {"approved", "listed", "minted"}
 minting_service = get_invoice_minting_service()
 
 
@@ -516,6 +519,14 @@ def create_listing(
         raise HTTPException(
             status_code=403, detail="Not authorised to list this invoice"
         )
+    if invoice.status not in LISTABLE_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Invoice with status '{invoice.status}' cannot be listed. "
+                "It must be approved first."
+            ),
+        )
 
     normalized_type = (payload.listing_type or "fixed").lower()
     if normalized_type not in {"fixed", "auction", "fractional"}:
@@ -826,7 +837,7 @@ def get_invoice(
 
 
 @router.put("/{invoice_id:int}")
-def update_invoice_fields(
+async def update_invoice_fields(
     invoice_id: int,
     payload: InvoiceUpdatePayload,
     db: Session = Depends(get_db),
@@ -839,6 +850,12 @@ def update_invoice_fields(
     if invoice.seller_id != current_user.id:
         raise HTTPException(
             status_code=403, detail="Not authorised to edit this invoice"
+        )
+
+    if invoice.status not in EDITABLE_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invoice with status '{invoice.status}' can no longer be edited",
         )
 
     if payload.invoice_number is not None:
@@ -876,7 +893,7 @@ def update_invoice_fields(
     )
     invoice.canonical_hash = hash_result["hash"]
     invoice.status = "pending_review"
-    anomaly_payload = _run_pending_review_anomaly(db, invoice)
+    anomaly_payload = await _run_pending_review_anomaly(db, invoice)
 
     db.commit()
     db.refresh(invoice)
@@ -888,7 +905,7 @@ def update_invoice_fields(
 
 
 @router.put("/{invoice_id:int}/review")
-def review_invoice(
+async def review_invoice(
     invoice_id: int,
     action: str,
     db: Session = Depends(get_db),
@@ -899,20 +916,23 @@ def review_invoice(
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
 
-    if action == "approve":
-        anomaly_result = anomaly_service.evaluate_invoice(db, invoice)
+    if invoice.status not in REVIEWABLE_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invoice with status '{invoice.status}' cannot be reviewed",
+        )
 
-        if anomaly_result.should_flag:
-            invoice.status = "flagged"
-            invoice.is_duplicate = False
-            _create_or_update_fraud_flag_from_anomaly(
-                db, invoice, anomaly_result.to_dict()
-            )
+    if action == "approve":
+        # Only first-time reviews are screened. Approving an invoice that is
+        # already flagged is the admin's manual override.
+        anomaly_payload = await _run_pending_review_anomaly(db, invoice)
+
+        if anomaly_payload and anomaly_payload.get("should_flag"):
             db.commit()
             return {
                 "message": "Invoice flagged by anomaly model for manual review.",
                 "status": invoice.status,
-                "anomaly": anomaly_result.to_dict(),
+                "anomaly": anomaly_payload,
             }
 
         invoice.status = "approved"

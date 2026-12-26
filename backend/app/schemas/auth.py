@@ -9,7 +9,7 @@ class UserCreate(BaseModel):
         ..., min_length=8, description="Password must be at least 8 characters"
     )
     role: str = Field(
-        default="seller", description="User role: seller, investor or admin"
+        default="seller", description="User role: seller or investor"
     )
 
     class Config:

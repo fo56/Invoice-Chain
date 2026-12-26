@@ -69,6 +69,21 @@ class BlockchainService:
                     abi_path = fallback
                     break
 
+        # Without compiled contracts, use the ABI saved with the deployment.
+        if not os.path.exists(abi_path):
+            deployment_path = os.path.join(
+                os.path.dirname(__file__),
+                "..",
+                "..",
+                "..",
+                "blockchain",
+                "deployments",
+                "baseSepolia.json",
+            )
+            if os.path.exists(deployment_path):
+                with open(deployment_path, "r") as f:
+                    return json.load(f)["contracts"]["InvoiceNFT"]["abi"]
+
         if not os.path.exists(abi_path):
             raise FileNotFoundError(
                 f"InvoiceNFT.json not found at {abi_path}. "
